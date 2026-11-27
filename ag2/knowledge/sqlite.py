@@ -97,11 +97,11 @@ class SqliteKnowledgeStore:
 
     def _sync_write(self, normalized: str, payload: bytes, version: int) -> None:
         conn = self._ensure_connected()
-        conn.execute(
-            "INSERT OR REPLACE INTO entries (path, content, version) VALUES (?, ?, ?)",
-            (normalized, payload, version),
-        )
-        conn.commit()
+        with conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO entries (path, content, version) VALUES (?, ?, ?)",
+                (normalized, payload, version),
+            )
 
     def _sync_list(self, prefix: str) -> list[str]:
         conn = self._ensure_connected()
@@ -120,12 +120,12 @@ class SqliteKnowledgeStore:
 
     def _sync_delete(self, normalized: str, prefix: str) -> None:
         conn = self._ensure_connected()
-        conn.execute("DELETE FROM entries WHERE path = ?", (normalized,))
-        conn.execute(
-            f"DELETE FROM entries WHERE {_PREFIX_MATCH}",
-            (len(prefix), prefix),
-        )
-        conn.commit()
+        with conn:
+            conn.execute("DELETE FROM entries WHERE path = ?", (normalized,))
+            conn.execute(
+                f"DELETE FROM entries WHERE {_PREFIX_MATCH}",
+                (len(prefix), prefix),
+            )
 
     def _sync_exists(self, normalized: str, prefix: str) -> bool:
         conn = self._ensure_connected()
